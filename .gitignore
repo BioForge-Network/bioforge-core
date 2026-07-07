@@ -10,7 +10,7 @@ out/
 build/
 
 # Rust / Cargo
-target/
+contracts/target/
 **/*.wasm
 
 # Environment files — never commit secrets
@@ -29,9 +29,17 @@ yarn-error.log*
 Thumbs.db
 
 # Editor
-.vscode/
+.idea/
 *.swp
 *.swo
 
+# Next.js
+frontend/tsconfig.tsbuildinfo
+frontend/.next/
+
 # Stellar CLI
 .stellar/
+
+# Lock files (keep these for reproducible installs)
+# Cargo.lock — keep for binaries
+# package-lock.json — keep for npm ci
