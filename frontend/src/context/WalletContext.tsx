@@ -8,9 +8,11 @@ import React, {
   useEffect,
 } from 'react';
 import {
-  getPublicKey,
-  isConnected as freighterIsConnected,
+  isConnected,
+  requestAccess,
+  getAddress,
   signTransaction,
+  isAllowed,
 } from '@stellar/freighter-api';
 
 interface WalletContextType {
@@ -27,7 +29,7 @@ const WalletContext = createContext<WalletContextType | undefined>(undefined);
 
 export function WalletProvider({ children }: { children: React.ReactNode }) {
   const [address, setAddress] = useState<string | null>(null);
-  const [isConnected, setIsConnected] = useState(false);
+  const [connected, setConnected] = useState(false);
   const [isConnecting, setIsConnecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -35,11 +37,14 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     (async () => {
       try {
-        const connected = await freighterIsConnected();
-        if (connected) {
-          const pubKey = await getPublicKey();
-          setAddress(pubKey);
-          setIsConnected(true);
+        const connResult = await isConnected();
+        const allowed = await isAllowed();
+        if (connResult.isConnected && allowed) {
+          const addrResult = await getAddress();
+          if (addrResult.address) {
+            setAddress(addrResult.address);
+            setConnected(true);
+          }
         }
       } catch {
         // Freighter not installed — silently ignore
@@ -51,15 +56,26 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     setIsConnecting(true);
     setError(null);
     try {
-      const connected = await freighterIsConnected();
-      if (!connected) {
+      const connResult = await isConnected();
+      if (!connResult.isConnected) {
         throw new Error(
           'Freighter wallet not found. Please install the Freighter browser extension.'
         );
       }
-      const pubKey = await getPublicKey();
-      setAddress(pubKey);
-      setIsConnected(true);
+
+      // Request access (prompts user to approve if not already allowed)
+      const accessResult = await requestAccess();
+      if (accessResult.error) {
+        throw new Error(accessResult.error);
+      }
+
+      const addrResult = await getAddress();
+      if (addrResult.error) {
+        throw new Error(addrResult.error);
+      }
+
+      setAddress(addrResult.address);
+      setConnected(true);
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -69,20 +85,31 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
 
   const disconnect = useCallback(() => {
     setAddress(null);
-    setIsConnected(false);
+    setConnected(false);
   }, []);
 
   const signTx = useCallback(
     async (xdr: string, network: string): Promise<string> => {
-      const result = await signTransaction(xdr, { network });
-      return result;
+      const result = await signTransaction(xdr, {
+        networkPassphrase: network,
+      });
+      if (result.error) throw new Error(result.error);
+      return result.signedTxXdr;
     },
     []
   );
 
   return (
     <WalletContext.Provider
-      value={{ address, isConnected, isConnecting, error, connect, disconnect, signTx }}
+      value={{
+        address,
+        isConnected: connected,
+        isConnecting,
+        error,
+        connect,
+        disconnect,
+        signTx,
+      }}
     >
       {children}
     </WalletContext.Provider>

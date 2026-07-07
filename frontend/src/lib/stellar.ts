@@ -6,7 +6,7 @@
 import {
   Contract,
   Networks,
-  SorobanRpc,
+  rpc as SorobanRpc,
   TransactionBuilder,
   BASE_FEE,
   xdr,
@@ -15,11 +15,11 @@ import {
   Keypair,
 } from '@stellar/stellar-sdk';
 
-const NETWORK = process.env.NEXT_PUBLIC_STELLAR_NETWORK ?? 'testnet';
 const RPC_URL =
   process.env.NEXT_PUBLIC_STELLAR_RPC_URL ??
   'https://soroban-testnet.stellar.org';
-const PASSPHRASE = Networks.TESTNET; // testnet passphrase
+
+export const NETWORK_PASSPHRASE = Networks.TESTNET;
 
 export const rpcServer = new SorobanRpc.Server(RPC_URL, { allowHttp: false });
 
@@ -49,7 +49,7 @@ export async function buildContractCallTx(
 
   const tx = new TransactionBuilder(account, {
     fee: BASE_FEE,
-    networkPassphrase: PASSPHRASE,
+    networkPassphrase: NETWORK_PASSPHRASE,
   })
     .addOperation(contract.call(method, ...args))
     .setTimeout(30)
@@ -68,7 +68,7 @@ export async function buildContractCallTx(
  * Submit a signed XDR transaction and wait for result.
  */
 export async function submitSignedTx(signedXdr: string): Promise<unknown> {
-  const tx = TransactionBuilder.fromXDR(signedXdr, PASSPHRASE);
+  const tx = TransactionBuilder.fromXDR(signedXdr, NETWORK_PASSPHRASE);
   const sendResult = await rpcServer.sendTransaction(tx);
 
   if (sendResult.status === 'ERROR') {
@@ -90,7 +90,7 @@ export async function submitSignedTx(signedXdr: string): Promise<unknown> {
     throw new Error(`Transaction did not succeed: ${result.status}`);
   }
 
-  return result.returnValue;
+  return (result as SorobanRpc.Api.GetSuccessfulTransactionResponse).returnValue;
 }
 
-export { nativeToScVal, Address, xdr, PASSPHRASE as NETWORK_PASSPHRASE };
+export { nativeToScVal, Address, xdr, NETWORK_PASSPHRASE as TESTNET_PASSPHRASE };

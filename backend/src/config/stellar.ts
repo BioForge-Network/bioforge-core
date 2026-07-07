@@ -2,7 +2,7 @@ import {
   Contract,
   Keypair,
   Networks,
-  SorobanRpc,
+  rpc as SorobanRpc,
   TransactionBuilder,
   BASE_FEE,
   xdr,
@@ -92,7 +92,7 @@ export async function invokeContract(
     throw new Error(`Transaction did not succeed: ${getResult.status}`);
   }
 
-  return getResult.returnValue ?? xdr.ScVal.scvVoid();
+  return (getResult as SorobanRpc.Api.GetSuccessfulTransactionResponse).returnValue ?? xdr.ScVal.scvVoid();
 }
 
 // ─── Read-only simulation (no signing) ────────────────────────────────────────
@@ -105,7 +105,10 @@ export async function simulateContractCall(
 ): Promise<unknown> {
   const pubKey =
     callerPublicKey ??
-    (process.env.ADMIN_PUBLIC_KEY || getAdminKeypair().publicKey());
+    (process.env.ADMIN_PUBLIC_KEY ?? '');
+
+  if (!pubKey) throw new Error('No public key available for simulation');
+
   const account = await server.getAccount(pubKey);
   const contract = new Contract(contractId);
 

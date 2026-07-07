@@ -63,7 +63,7 @@ export function MintHealthNFT() {
       );
 
       // Ask Freighter to sign
-      const signedXdr = await signTx(unsignedXdr, 'TESTNET');
+      const signedXdr = await signTx(unsignedXdr, 'Test SDF Network ; September 2015');
 
       setStep('submitting');
 
